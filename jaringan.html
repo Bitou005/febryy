@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>One Society - Jaringan</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Arial,sans-serif;background:#0f172a;color:#fff}
+.app{display:flex;min-height:100vh}
+.sidebar{width:240px;background:#020617;padding:20px;transition:.3s}
+.sidebar h2{text-align:center;margin-bottom:24px}
+.sidebar a{display:block;padding:12px;border-radius:10px;color:#fff;text-decoration:none;margin-bottom:6px;cursor:pointer}
+.sidebar a.active,.sidebar a:hover{background:#2563eb}
+.content{flex:1;padding:16px 18px}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.menu-btn{display:none;background:#1e293b;border:0;color:#fff;padding:8px 12px;border-radius:10px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.card{background:linear-gradient(135deg,#1e293b,#020617);padding:16px;border-radius:16px;box-shadow:0 10px 20px rgba(0,0,0,.35)}
+.card h3{margin:0 0 6px;font-size:14px;opacity:.9}
+.big{font-size:18px;font-weight:700}
+.badge{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;font-size:11px}
+.ok{background:#16a34a}.warn{background:#ca8a04}.err{background:#dc2626}
+.btn{padding:10px 16px;border:0;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer}
+.device{font-size:12px;opacity:.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.log{font-size:12px;opacity:.85;max-height:140px;overflow:auto}
+.traffic{font-family:monospace;font-size:12px;opacity:.9}
+@media (max-width:768px){
+  .sidebar{position:fixed;right:0;top:0;bottom:0;transform:translateX(100%);z-index:10}
+  .sidebar.open{transform:translateX(0)}
+  .menu-btn{display:inline-block}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar" id="sidebar">
+    <h2>One Society</h2>
+    <a href="index.html">🏠 Dashboard</a>
+    <a href="listrik.html">💡 Listrik</a>
+    <a href="cloud.html">☁️ Cloud</a>
+    <a class="active" href="jaringan.html">🌐 Jaringan</a>
+    <a href="server.html">🖥️ Server</a>
+    <a href="privacy.html">🔐 Privacy</a>
+  </div>
+
+  <div class="content">
+    <div class="header">
+      <button class="menu-btn" onclick="toggleMenu()">☰</button>
+      <h1>Monitoring Jaringan</h1>
+      <span id="time" style="font-size:12px;opacity:.8"></span>
+    </div>
+
+    <div class="grid">
+      <!-- Status -->
+      <div class="card">
+        <h3>🌐 Status Jaringan</h3>
+        <div class="big" id="netStatus">ONLINE</div>
+        <span class="badge ok" id="netBadge">CONNECTED</span>
+        <div style="margin-top:10px">
+          <button class="btn" onclick="toggleWifi()">ON / OFF WiFi</button>
+        </div>
+      </div>
+
+      <!-- Ping -->
+      <div class="card">
+        <h3>📡 Ping Test</h3>
+        <p>Latency: <b id="ping">-</b> ms</p>
+        <button class="btn" onclick="pingTest()">Test Ping</button>
+      </div>
+
+      <!-- Traffic -->
+      <div class="card">
+        <h3>📊 Traffic</h3>
+        <div class="traffic" id="traffic">
+          RX: 0 kb/s<br>
+          TX: 0 kb/s
+        </div>
+      </div>
+
+      <!-- Scan -->
+      <div class="card">
+        <h3>🔍 Scan Device</h3>
+        <button class="btn" onclick="scanDevice()">Scan Sekarang</button>
+      </div>
+    </div>
+
+    <!-- Device List -->
+    <div class="card">
+      <h3>📱 Device Terhubung</h3>
+      <div id="deviceList">
+        <div class="device">192.168.1.2 – Android</div>
+        <div class="device">192.168.1.3 – Laptop</div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="card">
+      <h3>📜 Log Jaringan</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let wifiOn = true;
+
+function toggleMenu(){
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function log(msg){
+  const el = document.getElementById('log');
+  const time = new Date().toLocaleTimeString();
+  el.innerHTML = `[${time}] ${msg}<br>` + el.innerHTML;
+}
+
+function toggleWifi(){
+  wifiOn = !wifiOn;
+  const status = document.getElementById('netStatus');
+  const badge = document.getElementById('netBadge');
+
+  if(wifiOn){
+    status.innerText = 'ONLINE';
+    badge.innerText = 'CONNECTED';
+    badge.className = 'badge ok';
+    log('WiFi diaktifkan');
+  } else {
+    status.innerText = 'OFFLINE';
+    badge.innerText = 'DISCONNECTED';
+    badge.className = 'badge err';
+    log('WiFi dimatikan');
+  }
+}
+
+function pingTest(){
+  if(!wifiOn){
+    document.getElementById('ping').innerText = 'No Connection';
+    return log('Ping gagal: WiFi mati');
+  }
+  const latency = Math.floor(Math.random()*60)+10;
+  document.getElementById('ping').innerText = latency;
+  log('Ping test: ' + latency + ' ms');
+}
+
+function scanDevice(){
+  if(!wifiOn) return log('Scan gagal: WiFi mati');
+  const devices = [
+    '192.168.1.2 – Android',
+    '192.168.1.3 – Laptop',
+    '192.168.1.4 – ESP32',
+    '192.168.1.5 – Smart TV'
+  ];
+  const list = document.getElementById('deviceList');
+  list.innerHTML = '';
+  devices.slice(0, Math.floor(Math.random()*devices.length)+1)
+    .forEach(d=>{
+      list.innerHTML += `<div class="device">${d}</div>`;
+    });
+  log('Scan device selesai');
+}
+
+function trafficLoop(){
+  if(!wifiOn){
+    document.getElementById('traffic').innerHTML = 'RX: 0 kb/s<br>TX: 0 kb/s';
+    return;
+  }
+  const rx = Math.floor(Math.random()*500);
+  const tx = Math.floor(Math.random()*300);
+  document.getElementById('traffic').innerHTML = `RX: ${rx} kb/s<br>TX: ${tx} kb/s`;
+}
+setInterval(trafficLoop, 1500);
+
+function updateTime(){
+  const now = new Date();
+  document.getElementById('time').innerText =
+    now.toLocaleDateString()+' '+now.toLocaleTimeString();
+}
+setInterval(updateTime,1000); updateTime();
+</script>
+
+</body>
+</html>

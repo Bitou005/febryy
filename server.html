@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>One Society - Server</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Arial,sans-serif;background:#0f172a;color:#fff}
+.app{display:flex;min-height:100vh}
+.sidebar{width:240px;background:#020617;padding:20px;transition:.3s}
+.sidebar h2{text-align:center;margin-bottom:24px}
+.sidebar a{display:block;padding:12px;border-radius:10px;color:#fff;text-decoration:none;margin-bottom:6px;cursor:pointer}
+.sidebar a.active,.sidebar a:hover{background:#2563eb}
+.content{flex:1;padding:16px 18px}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.menu-btn{display:none;background:#1e293b;border:0;color:#fff;padding:8px 12px;border-radius:10px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.card{background:linear-gradient(135deg,#1e293b,#020617);padding:16px;border-radius:16px;box-shadow:0 10px 20px rgba(0,0,0,.35)}
+.card h3{margin:0 0 6px;font-size:14px;opacity:.9}
+.big{font-size:18px;font-weight:700}
+.badge{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;font-size:11px}
+.ok{background:#16a34a}.warn{background:#ca8a04}.err{background:#dc2626}
+.btn{padding:10px 16px;border:0;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer}
+.btn.danger{background:#dc2626}
+.stat{font-size:13px;opacity:.9}
+.log{font-size:12px;opacity:.85;max-height:160px;overflow:auto}
+.service{display:flex;align-items:center;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+@media (max-width:768px){
+  .sidebar{position:fixed;right:0;top:0;bottom:0;transform:translateX(100%);z-index:10}
+  .sidebar.open{transform:translateX(0)}
+  .menu-btn{display:inline-block}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar" id="sidebar">
+    <h2>One Society</h2>
+    <a href="dashboard.html">🏠 Dashboard</a>
+    <a href="listrik.html">💡 Listrik</a>
+    <a href="cloud.html">☁️ Cloud</a>
+    <a href="jaringan.html">🌐 Jaringan</a>
+    <a class="active" href="server.html">🖥️ Server</a>
+    <a href="privacy.html">🔐 Privacy</a>
+  </div>
+
+  <div class="content">
+    <div class="header">
+      <button class="menu-btn" onclick="toggleMenu()">☰</button>
+      <h1>Server Control</h1>
+      <span id="time" style="font-size:12px;opacity:.8"></span>
+    </div>
+
+    <div class="grid">
+      <!-- Status -->
+      <div class="card">
+        <h3>🖥️ Status Server</h3>
+        <div class="big" id="serverStatus">ONLINE</div>
+        <span class="badge ok" id="serverBadge">RUNNING</span>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" onclick="restartServer()">Restart</button>
+          <button class="btn danger" onclick="shutdownServer()">Shutdown</button>
+        </div>
+      </div>
+
+      <!-- Resource -->
+      <div class="card">
+        <h3>📈 Resource</h3>
+        <p class="stat">CPU: <b id="cpu">0%</b></p>
+        <p class="stat">RAM: <b id="ram">0 GB / 8 GB</b></p>
+        <p class="stat">Uptime: <b id="uptime">00:00:00</b></p>
+      </div>
+
+      <!-- Actions -->
+      <div class="card">
+        <h3>⚙️ Quick Actions</h3>
+        <button class="btn" onclick="clearCache()">Clear Cache</button>
+        <button class="btn" onclick="backup()">Backup</button>
+      </div>
+    </div>
+
+    <!-- Services -->
+    <div class="card">
+      <h3>🧩 Services</h3>
+      <div id="services">
+        <div class="service">Web Server <button class="btn" onclick="toggleService(this)">Stop</button></div>
+        <div class="service">Database <button class="btn" onclick="toggleService(this)">Stop</button></div>
+        <div class="service">API Gateway <button class="btn" onclick="toggleService(this)">Stop</button></div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="card">
+      <h3>📜 Server Log</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let serverOn = true;
+let uptimeSec = 0;
+
+function toggleMenu(){
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function log(msg){
+  const el = document.getElementById('log');
+  const time = new Date().toLocaleTimeString();
+  el.innerHTML = `[${time}] ${msg}<br>` + el.innerHTML;
+}
+
+function restartServer(){
+  if(!serverOn) return log('Server sedang mati');
+  log('Restarting server...');
+  document.getElementById('serverStatus').innerText = 'RESTARTING...';
+  document.getElementById('serverBadge').className = 'badge warn';
+  setTimeout(()=>{
+    document.getElementById('serverStatus').innerText = 'ONLINE';
+    document.getElementById('serverBadge').innerText = 'RUNNING';
+    document.getElementById('serverBadge').className = 'badge ok';
+    log('Server berhasil restart');
+  }, 2000);
+}
+
+function shutdownServer(){
+  serverOn = false;
+  document.getElementById('serverStatus').innerText = 'OFFLINE';
+  document.getElementById('serverBadge').innerText = 'STOPPED';
+  document.getElementById('serverBadge').className = 'badge err';
+  log('Server dimatikan');
+}
+
+function clearCache(){
+  log('Cache dibersihkan');
+}
+
+function backup(){
+  log('Backup data berhasil');
+}
+
+function toggleService(btn){
+  if(btn.innerText === 'Stop'){
+    btn.innerText = 'Start';
+    log('Service dihentikan');
+  } else {
+    btn.innerText = 'Stop';
+    log('Service dijalankan');
+  }
+}
+
+function resourceLoop(){
+  if(!serverOn){
+    document.getElementById('cpu').innerText = '0%';
+    document.getElementById('ram').innerText = '0 GB / 8 GB';
+    return;
+  }
+  const cpu = Math.floor(Math.random()*70)+10;
+  const ram = (Math.random()*6+1).toFixed(1);
+  document.getElementById('cpu').innerText = cpu + '%';
+  document.getElementById('ram').innerText = ram + ' GB / 8 GB';
+}
+setInterval(resourceLoop, 1500);
+
+function uptimeLoop(){
+  if(serverOn){
+    uptimeSec++;
+    const h = String(Math.floor(uptimeSec/3600)).padStart(2,'0');
+    const m = String(Math.floor((uptimeSec%3600)/60)).padStart(2,'0');
+    const s = String(uptimeSec%60).padStart(2,'0');
+    document.getElementById('uptime').innerText = `${h}:${m}:${s}`;
+  }
+}
+setInterval(uptimeLoop, 1000);
+
+function updateTime(){
+  const now = new Date();
+  document.getElementById('time').innerText =
+    now.toLocaleDateString()+' '+now.toLocaleTimeString();
+}
+setInterval(updateTime,1000); updateTime();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>One Society - Cloud</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Arial,sans-serif;background:#0f172a;color:#fff}
+.app{display:flex;min-height:100vh}
+.sidebar{width:240px;background:#020617;padding:20px;transition:.3s}
+.sidebar h2{text-align:center;margin-bottom:24px}
+.sidebar a{display:block;padding:12px;border-radius:10px;color:#fff;text-decoration:none;margin-bottom:6px;cursor:pointer}
+.sidebar a.active,.sidebar a:hover{background:#2563eb}
+.content{flex:1;padding:16px 18px}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.menu-btn{display:none;background:#1e293b;border:0;color:#fff;padding:8px 12px;border-radius:10px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.card{background:linear-gradient(135deg,#1e293b,#020617);padding:16px;border-radius:16px;box-shadow:0 10px 20px rgba(0,0,0,.35)}
+.card h3{margin:0 0 6px;font-size:14px;opacity:.9}
+.big{font-size:18px;font-weight:700}
+.badge{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;font-size:11px}
+.ok{background:#16a34a}.warn{background:#ca8a04}.err{background:#dc2626}
+.btn{padding:10px 16px;border:0;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer}
+.progress{height:10px;background:#020617;border-radius:999px;overflow:hidden}
+.progress span{display:block;height:100%;background:#16a34a;width:0%}
+.file{font-size:12px;opacity:.9;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.log{font-size:12px;opacity:.85;max-height:120px;overflow:auto}
+input[type="file"]{width:100%;font-size:12px}
+@media (max-width:768px){
+  .sidebar{position:fixed;right:0;top:0;bottom:0;transform:translateX(100%);z-index:10}
+  .sidebar.open{transform:translateX(0)}
+  .menu-btn{display:inline-block}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar" id="sidebar">
+    <h2>One Society</h2>
+    <a href="index.html">🏠 Dashboard</a>
+    <a href="listrik.html">💡 Listrik</a>
+    <a class="active" href="cloud.html">☁️ Cloud</a>
+    <a href="jaringan.html">🌐 Jaringan</a>
+    <a href="server.html">🖥️ Server</a>
+    <a href="privacy.html">🔐 Privacy</a>
+  </div>
+
+  <div class="content">
+    <div class="header">
+      <button class="menu-btn" onclick="toggleMenu()">☰</button>
+      <h1>Cloud Service</h1>
+      <span id="time" style="font-size:12px;opacity:.8"></span>
+    </div>
+
+    <div class="grid">
+      <!-- Status Cloud -->
+      <div class="card">
+        <h3>☁️ Status Cloud</h3>
+        <div class="big" id="cloudStatus">RUNNING</div>
+        <span class="badge ok" id="cloudBadge">ONLINE</span>
+        <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn" onclick="startCloud()">Start</button>
+          <button class="btn" onclick="stopCloud()">Stop</button>
+          <button class="btn" onclick="restartCloud()">Restart</button>
+        </div>
+      </div>
+
+      <!-- Storage -->
+      <div class="card">
+        <h3>📦 Storage</h3>
+        <p><b id="used">1.2</b> GB / 5 GB</p>
+        <div class="progress"><span id="storageBar"></span></div>
+        <button class="btn" style="margin-top:10px" onclick="syncCloud()">Sinkronisasi</button>
+      </div>
+
+      <!-- Upload -->
+      <div class="card">
+        <h3>⬆️ Upload File</h3>
+        <input type="file" id="fileInput">
+        <button class="btn" style="margin-top:10px" onclick="uploadFile()">Upload</button>
+        <div class="progress" style="margin-top:8px"><span id="uploadBar"></span></div>
+        <p id="uploadStatus" style="font-size:12px;opacity:.8"></p>
+      </div>
+
+      <!-- Info -->
+      <div class="card">
+        <h3>📡 Info Server</h3>
+        <p>Region: Singapore</p>
+        <p>Latency: 32ms</p>
+        <p>Status API: OK</p>
+      </div>
+    </div>
+
+    <!-- File List -->
+    <div class="card">
+      <h3>🗂️ File Tersimpan</h3>
+      <div id="fileList">
+        <div class="file">backup_2026.zip</div>
+        <div class="file">data_user.json</div>
+        <div class="file">log_server.txt</div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="card">
+      <h3>📜 Log Cloud</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let cloudRunning = true;
+let usedStorage = 1.2;
+const maxStorage = 5;
+
+function toggleMenu(){
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function log(msg){
+  const el = document.getElementById('log');
+  const time = new Date().toLocaleTimeString();
+  el.innerHTML = `[${time}] ${msg}<br>` + el.innerHTML;
+}
+
+function updateStorage(){
+  const percent = Math.min((usedStorage/maxStorage)*100, 100);
+  document.getElementById('used').innerText = usedStorage.toFixed(2);
+  document.getElementById('storageBar').style.width = percent + '%';
+}
+
+function startCloud(){
+  cloudRunning = true;
+  document.getElementById('cloudStatus').innerText = 'RUNNING';
+  document.getElementById('cloudBadge').innerText = 'ONLINE';
+  document.getElementById('cloudBadge').className = 'badge ok';
+  log('Cloud service dijalankan');
+}
+
+function stopCloud(){
+  cloudRunning = false;
+  document.getElementById('cloudStatus').innerText = 'STOPPED';
+  document.getElementById('cloudBadge').innerText = 'OFFLINE';
+  document.getElementById('cloudBadge').className = 'badge err';
+  log('Cloud service dihentikan');
+}
+
+function restartCloud(){
+  log('Restart cloud service...');
+  stopCloud();
+  setTimeout(startCloud, 1200);
+}
+
+function syncCloud(){
+  log('Sinkronisasi cloud dimulai...');
+  setTimeout(()=>log('Sinkronisasi selesai'), 1500);
+}
+
+function uploadFile(){
+  const file = document.getElementById('fileInput').files[0];
+  if(!file) return alert('Pilih file dulu');
+  let progress = 0;
+  const bar = document.getElementById('uploadBar');
+  document.getElementById('uploadStatus').innerText = 'Uploading ' + file.name;
+
+  const interval = setInterval(()=>{
+    progress += 10;
+    bar.style.width = progress + '%';
+    if(progress >= 100){
+      clearInterval(interval);
+      usedStorage += Math.min(file.size / (1024*1024*1024), 0.2);
+      updateStorage();
+      document.getElementById('fileList').innerHTML =
+        `<div class="file">${file.name}</div>` + document.getElementById('fileList').innerHTML;
+      document.getElementById('uploadStatus').innerText = 'Upload selesai';
+      bar.style.width = '0%';
+      log('File diupload: ' + file.name);
+    }
+  }, 200);
+}
+
+function updateTime(){
+  const now = new Date();
+  document.getElementById('time').innerText =
+    now.toLocaleDateString()+' '+now.toLocaleTimeString();
+}
+setInterval(updateTime,1000); updateTime();
+updateStorage();
+</script>
+
+</body>
+</html>
